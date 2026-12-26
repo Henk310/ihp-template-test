@@ -1,20 +1,28 @@
-<!---
+- Two protocol engines.
+- Each runs a program of up to 64 instructions.
+- Programs exist for UART, SPI (controller) and I2C (controller and device).
 
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
+PC loads the programs over a SPI link: 32 bits per frame, mode 0, highest bit first, 5 MHz or less.
 
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
+| Bits | Sent by the computer | Sent by the chip |
+|---|---|---|
+| 31 | 1 = write, 0 = read | 0 |
+| 30 | engine 0 or 1 | 0 |
+| 29 to 23 | address | 0 |
+| 22 to 16 | 0 | 0 |
+| 15 to 0 | data to write | answer to a read |
 
-## How it works
+| Address | Content |
+|---|---|
+| 0 to 63 | program, 11 bits each |
+| 64 | bit 0: run |
+| 65 | clocks per quarter-bit, 12 bits |
+| 66 | open-drain pins (15 to 8), allowed pins (7 to 0) |
+| 67 | bit 7: I2C device; bits 6 to 0: its address |
+| 68 | status: error (1, 0), run (2), free places (6 to 4), waiting bytes (12 to 8) |
+| 69 | write: byte to the engine; read: bit 8 = a byte was waiting, then the byte |
+| 70 | always 0x7B08 |
 
-Explain how your project works
+PC must fetch received bytes: 16 fit into the queue. Otherwise the engine stops with an error.
 
-## How to test
-
-Explain how to use your project
-
-## External hardware
-
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+For I2C, pull-up resistors on `uio[0]` (SDA) and `uio[1]` (SCL).
